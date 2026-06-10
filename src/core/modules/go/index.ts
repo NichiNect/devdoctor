@@ -1,5 +1,6 @@
 import type { ProjectContext, RuntimeInfo, StackModule } from "../../types.js";
 import { runReadOnlyCommand } from "../../utils/commands.js";
+import { goBasicChecker } from "./checkers/basic.js";
 
 export async function detectGoProject(ctx: ProjectContext): Promise<{
   detected: boolean;
@@ -37,5 +38,5 @@ export const goStackModule: StackModule = {
     const result = await detectGoProject(ctx);
     return result.detected;
   },
-  checkers: [],
+  checkers: [goBasicChecker],
 };

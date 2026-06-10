@@ -1,5 +1,6 @@
 import type { PackageManagerInfo, ProjectContext, RuntimeInfo, StackModule } from "../../types.js";
 import { runReadOnlyCommand } from "../../utils/commands.js";
+import { phpBasicChecker } from "./checkers/basic.js";
 
 export async function detectPhpProject(ctx: ProjectContext): Promise<{
   detected: boolean;
@@ -62,5 +63,5 @@ export const phpStackModule: StackModule = {
     const result = await detectPhpProject(ctx);
     return result.detected;
   },
-  checkers: [],
+  checkers: [phpBasicChecker],
 };

@@ -1,5 +1,6 @@
 import type { RuntimeInfo, ProjectContext, StackModule } from "../../types.js";
 import { runReadOnlyCommand } from "../../utils/commands.js";
+import { dockerBasicChecker } from "./checkers/basic.js";
 
 export async function detectDockerProject(ctx: ProjectContext): Promise<{
   detected: boolean;
@@ -50,5 +51,5 @@ export const dockerStackModule: StackModule = {
     const result = await detectDockerProject(ctx);
     return result.detected;
   },
-  checkers: [],
+  checkers: [dockerBasicChecker],
 };

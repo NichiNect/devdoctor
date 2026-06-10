@@ -1,5 +1,6 @@
 import type { ProjectContext, RuntimeInfo, StackModule } from "../../types.js";
 import { runReadOnlyCommand } from "../../utils/commands.js";
+import { denoBasicChecker } from "./checkers/basic.js";
 
 export async function detectDenoProject(ctx: ProjectContext): Promise<{
   detected: boolean;
@@ -40,5 +41,5 @@ export const denoStackModule: StackModule = {
     const result = await detectDenoProject(ctx);
     return result.detected;
   },
-  checkers: [],
+  checkers: [denoBasicChecker],
 };
