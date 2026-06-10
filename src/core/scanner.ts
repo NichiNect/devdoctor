@@ -33,6 +33,7 @@ const ROOT_FILES: readonly RootFileName[] = [
   "go.sum",
   "package-lock.json",
   "package.json",
+  "pnpm-workspace.yaml",
   "pnpm-lock.yaml",
   "yarn.lock",
 ];
@@ -135,6 +136,7 @@ export async function createProjectContext(root: string): Promise<ProjectContext
     denoJsonc,
     goMod,
     composerJson,
+    pnpmWorkspace,
   ] = await Promise.all([
     rootEntries["package.json"] ? safeReadJson<PackageJsonMetadata>(resolveFromRoot("package.json")) : undefined,
     rootEntries["README.md"] ? safeReadText(resolveFromRoot("README.md")) : undefined,
@@ -148,6 +150,7 @@ export async function createProjectContext(root: string): Promise<ProjectContext
       : undefined,
     rootEntries["go.mod"] ? safeReadText(resolveFromRoot("go.mod")) : undefined,
     rootEntries["composer.json"] ? safeReadJson<ComposerJsonMetadata>(resolveFromRoot("composer.json")) : undefined,
+    rootEntries["pnpm-workspace.yaml"] ? safeReadText(resolveFromRoot("pnpm-workspace.yaml")) : undefined,
   ]);
 
   const dockerComposeFileName = rootEntries["docker-compose.yml"]
@@ -187,6 +190,8 @@ export async function createProjectContext(root: string): Promise<ProjectContext
       goMod,
       goModPath: rootEntries["go.mod"] ? toRelative("go.mod") : undefined,
       goSumPath: rootEntries["go.sum"] ? toRelative("go.sum") : undefined,
+      pnpmWorkspace,
+      pnpmWorkspacePath: rootEntries["pnpm-workspace.yaml"] ? toRelative("pnpm-workspace.yaml") : undefined,
       rootEntries,
     },
     detected: {

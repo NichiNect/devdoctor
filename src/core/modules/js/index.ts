@@ -1,5 +1,14 @@
 import type { PackageManagerInfo, ProjectContext, RuntimeInfo, StackModule } from "../../types.js";
 import { runReadOnlyCommand } from "../../utils/commands.js";
+import { dependencyInstalledChecker } from "./checkers/dependencyInstalled.js";
+import { envExampleChecker } from "./checkers/envExample.js";
+import { envUsageChecker } from "./checkers/envUsage.js";
+import { packageManagerChecker } from "./checkers/packageManager.js";
+import { portConflictChecker } from "./checkers/portConflict.js";
+import { readmeMismatchChecker } from "./checkers/readmeMismatch.js";
+import { runtimeVersionChecker } from "./checkers/runtimeVersion.js";
+import { scriptsChecker } from "./checkers/scripts.js";
+import { workspaceChecker } from "./checkers/workspace.js";
 
 const LOCKFILE_PACKAGE_MANAGERS = [
   { fileName: "bun.lock", name: "bun" },
@@ -89,5 +98,15 @@ export const jsStackModule: StackModule = {
     const result = await detectJsProject(ctx);
     return result.detected;
   },
-  checkers: [],
+  checkers: [
+    packageManagerChecker,
+    runtimeVersionChecker,
+    scriptsChecker,
+    dependencyInstalledChecker,
+    envExampleChecker,
+    envUsageChecker,
+    portConflictChecker,
+    workspaceChecker,
+    readmeMismatchChecker,
+  ],
 };

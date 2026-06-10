@@ -164,6 +164,7 @@ export type RootFileName =
   | "go.sum"
   | "package-lock.json"
   | "package.json"
+  | "pnpm-workspace.yaml"
   | "pnpm-lock.yaml"
   | "yarn.lock";
 
@@ -188,6 +189,8 @@ export type ProjectContext = {
     goMod?: string;
     goModPath?: string;
     goSumPath?: string;
+    pnpmWorkspace?: string;
+    pnpmWorkspacePath?: string;
     rootEntries: Partial<Record<RootFileName, true>>;
   };
   detected: {
