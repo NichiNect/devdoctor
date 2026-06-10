@@ -1,20 +1,9 @@
-import type {
-  PackageManagerInfo,
-  ProjectContext,
-  RuntimeInfo,
-  StackId,
-} from "./types.js";
-
-const LOCKFILE_PACKAGE_MANAGERS = [
-  { fileName: "bun.lock", name: "bun" },
-  { fileName: "bun.lockb", name: "bun" },
-  { fileName: "yarn.lock", name: "yarn" },
-  { fileName: "pnpm-lock.yaml", name: "pnpm" },
-  { fileName: "package-lock.json", name: "npm" },
-] as const satisfies ReadonlyArray<{
-  fileName: string;
-  name: PackageManagerInfo["name"];
-}>;
+import { denoStackModule, detectDenoProject } from "./modules/deno/index.js";
+import { detectDockerProject, dockerStackModule } from "./modules/docker/index.js";
+import { detectGoProject, goStackModule } from "./modules/go/index.js";
+import { detectJsProject, jsStackModule } from "./modules/js/index.js";
+import { detectPhpProject, phpStackModule } from "./modules/php/index.js";
+import type { PackageManagerInfo, ProjectContext, RuntimeInfo, StackId, StackModule } from "./types.js";
 
 function pushUniqueStack(stacks: StackId[], stack: StackId): void {
   if (!stacks.includes(stack)) {
@@ -28,63 +17,83 @@ function pushRuntime(runtimes: RuntimeInfo[], runtime: RuntimeInfo): void {
   }
 }
 
+function pushPackageManager(packageManagers: PackageManagerInfo[], packageManager: PackageManagerInfo): void {
+  const existing = packageManagers.find((entry) => entry.name === packageManager.name);
+
+  if (existing === undefined) {
+    packageManagers.push(packageManager);
+    return;
+  }
+
+  existing.version ??= packageManager.version;
+  existing.source = existing.source === "unknown" ? packageManager.source : existing.source;
+  existing.evidence = [...new Set([...existing.evidence, ...packageManager.evidence])];
+}
+
+export const stackModules: StackModule[] = [
+  jsStackModule,
+  denoStackModule,
+  goStackModule,
+  phpStackModule,
+  dockerStackModule,
+];
+
 export async function detectStacks(ctx: ProjectContext): Promise<void> {
   const detectedStacks: StackId[] = [];
   const runtimes: RuntimeInfo[] = [];
   const packageManagers: PackageManagerInfo[] = [];
 
-  for (const lockfile of LOCKFILE_PACKAGE_MANAGERS) {
-    if (ctx.files.rootEntries[lockfile.fileName]) {
-      packageManagers.push({
-        name: lockfile.name,
-        source: "lockfile",
-        evidence: [lockfile.fileName],
-      });
+  if (ctx.files.readme !== undefined) {
+    pushUniqueStack(detectedStacks, "docs");
+  }
+
+  const [jsResult, denoResult, goResult, phpResult, dockerResult] = await Promise.all([
+    detectJsProject(ctx),
+    detectDenoProject(ctx),
+    detectGoProject(ctx),
+    detectPhpProject(ctx),
+    detectDockerProject(ctx),
+  ]);
+
+  if (jsResult.detected) {
+    pushUniqueStack(detectedStacks, "js");
+    for (const runtime of jsResult.runtimes) {
+      pushRuntime(runtimes, runtime);
+    }
+    for (const packageManager of jsResult.packageManagers) {
+      pushPackageManager(packageManagers, packageManager);
     }
   }
 
-  if (ctx.files.packageJson !== undefined || packageManagers.length > 0) {
-    pushUniqueStack(detectedStacks, "js");
-    pushRuntime(runtimes, {
-      name: packageManagers.some((entry) => entry.name === "bun") ? "bun" : "node",
-      source: ctx.files.packageJsonPath ?? packageManagers[0]?.evidence[0],
-    });
-  }
-
-  if (ctx.files.denoConfig !== undefined) {
+  if (denoResult.detected) {
     pushUniqueStack(detectedStacks, "deno");
-    pushRuntime(runtimes, {
-      name: "deno",
-      source: ctx.files.denoConfigPath,
-    });
+    for (const runtime of denoResult.runtimes) {
+      pushRuntime(runtimes, runtime);
+    }
   }
 
-  if (ctx.files.goMod !== undefined) {
+  if (goResult.detected) {
     pushUniqueStack(detectedStacks, "go");
-    pushRuntime(runtimes, {
-      name: "go",
-      source: ctx.files.goModPath,
-    });
+    for (const runtime of goResult.runtimes) {
+      pushRuntime(runtimes, runtime);
+    }
   }
 
-  if (
-    ctx.files.composerJson !== undefined ||
-    ctx.files.composerLockPath !== undefined ||
-    ctx.files.artisanPath !== undefined
-  ) {
+  if (phpResult.detected) {
     pushUniqueStack(detectedStacks, "php");
-    pushRuntime(runtimes, {
-      name: "php",
-      source: ctx.files.composerJsonPath ?? ctx.files.artisanPath ?? ctx.files.composerLockPath,
-    });
+    for (const runtime of phpResult.runtimes) {
+      pushRuntime(runtimes, runtime);
+    }
+    for (const packageManager of phpResult.packageManagers) {
+      pushPackageManager(packageManagers, packageManager);
+    }
   }
 
-  if (ctx.files.dockerFilePath !== undefined || ctx.files.dockerComposePath !== undefined) {
+  if (dockerResult.detected) {
     pushUniqueStack(detectedStacks, "docker");
-  }
-
-  if (ctx.files.readme !== undefined) {
-    pushUniqueStack(detectedStacks, "docs");
+    for (const runtime of dockerResult.runtimes) {
+      pushRuntime(runtimes, runtime);
+    }
   }
 
   ctx.detected.stacks = detectedStacks;

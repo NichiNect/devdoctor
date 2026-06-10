@@ -11,30 +11,10 @@ import type {
   DockerComposeMetadata,
   PackageJsonMetadata,
   ProjectContext,
+  RootFileName,
 } from "./types.js";
 
-type RootEntryName =
-  | ".env"
-  | ".env.example"
-  | "Dockerfile"
-  | "README.md"
-  | "artisan"
-  | "bun.lock"
-  | "bun.lockb"
-  | "compose.yml"
-  | "composer.json"
-  | "composer.lock"
-  | "deno.json"
-  | "deno.jsonc"
-  | "go.mod"
-  | "go.sum"
-  | "package-lock.json"
-  | "package.json"
-  | "pnpm-lock.yaml"
-  | "yarn.lock"
-  | "docker-compose.yml";
-
-const ROOT_FILES: readonly RootEntryName[] = [
+const ROOT_FILES: readonly RootFileName[] = [
   ".env",
   ".env.example",
   "Dockerfile",
@@ -47,6 +27,7 @@ const ROOT_FILES: readonly RootEntryName[] = [
   "composer.lock",
   "deno.json",
   "deno.jsonc",
+  "deno.lock",
   "docker-compose.yml",
   "go.mod",
   "go.sum",
@@ -132,7 +113,7 @@ export async function createProjectContext(root: string): Promise<ProjectContext
   const resolveFromRoot = (fileName: string): string => path.join(normalizedRoot, fileName);
   const toRelative = (fileName: string): string => toRelativePath(normalizedRoot, resolveFromRoot(fileName));
 
-  const rootEntries: Partial<Record<RootEntryName, true>> = {};
+  const rootEntries: Partial<Record<RootFileName, true>> = {};
   const filePresence = await Promise.all(
     ROOT_FILES.map(async (fileName) => [fileName, await fileExists(resolveFromRoot(fileName))] as const),
   );

@@ -145,6 +145,28 @@ export type ComposerJsonMetadata = JsonObject & {
   scripts?: Record<string, string | string[]>;
 };
 
+export type RootFileName =
+  | ".env"
+  | ".env.example"
+  | "Dockerfile"
+  | "README.md"
+  | "artisan"
+  | "bun.lock"
+  | "bun.lockb"
+  | "compose.yml"
+  | "composer.json"
+  | "composer.lock"
+  | "deno.json"
+  | "deno.jsonc"
+  | "deno.lock"
+  | "docker-compose.yml"
+  | "go.mod"
+  | "go.sum"
+  | "package-lock.json"
+  | "package.json"
+  | "pnpm-lock.yaml"
+  | "yarn.lock";
+
 export type ProjectContext = {
   root: string;
   files: {
@@ -166,7 +188,7 @@ export type ProjectContext = {
     goMod?: string;
     goModPath?: string;
     goSumPath?: string;
-    rootEntries: Partial<Record<string, true>>;
+    rootEntries: Partial<Record<RootFileName, true>>;
   };
   detected: {
     stacks: StackId[];
