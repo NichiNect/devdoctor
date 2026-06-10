@@ -15,6 +15,9 @@ export type RuntimeName =
   | "php"
   | "unknown";
 
+export type PackageManagerName = "npm" | "yarn" | "pnpm" | "bun" | "unknown";
+export type ScoreGrade = "healthy" | "warning" | "critical" | "info";
+
 export type RuntimeInfo = {
   name: RuntimeName;
   version?: string;
@@ -23,7 +26,7 @@ export type RuntimeInfo = {
 };
 
 export type PackageManagerInfo = {
-  name: "npm" | "yarn" | "pnpm" | "bun" | "unknown";
+  name: PackageManagerName;
   version?: string;
   source: "lockfile" | "detected" | "unknown";
   evidence: string[];
@@ -32,7 +35,7 @@ export type PackageManagerInfo = {
 export type ScoreInfo = {
   value: number;
   max: 100;
-  grade: "healthy" | "warning" | "critical" | "info";
+  grade: ScoreGrade;
   includedInOverall: boolean;
 };
 
@@ -87,23 +90,83 @@ export type DevDoctorReport = {
   results: CheckResult[];
 };
 
+export type JsonObject = Record<string, unknown>;
+
+export type WorkspacePatterns = string[] | Record<string, string[]>;
+
+export type PackageJsonMetadata = JsonObject & {
+  name?: string;
+  private?: boolean;
+  packageManager?: string;
+  scripts?: Record<string, string>;
+  engines?: {
+    node?: string;
+    bun?: string;
+    [key: string]: string | undefined;
+  };
+  workspaces?: WorkspacePatterns;
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
+  optionalDependencies?: Record<string, string>;
+};
+
+export type EnvKeyMap = Record<string, true>;
+
+export type DockerComposeService = {
+  image?: string;
+  build?: string | JsonObject;
+  ports?: Array<string | number>;
+  dependsOn?: string[] | Record<string, unknown>;
+  environment?: string[] | Record<string, unknown>;
+};
+
+export type DockerComposeMetadata = JsonObject & {
+  version?: string;
+  name?: string;
+  services?: Record<string, DockerComposeService>;
+};
+
+export type DenoTaskMap = Record<string, string>;
+
+export type DenoConfigMetadata = JsonObject & {
+  tasks?: DenoTaskMap;
+  imports?: Record<string, string>;
+  workspace?: string[] | JsonObject;
+  nodeModulesDir?: boolean | "auto" | "manual";
+  lock?: string | boolean | JsonObject;
+};
+
+export type ComposerJsonMetadata = JsonObject & {
+  name?: string;
+  description?: string;
+  require?: Record<string, string>;
+  "require-dev"?: Record<string, string>;
+  scripts?: Record<string, string | string[]>;
+};
+
 export type ProjectContext = {
   root: string;
   files: {
-    packageJson?: unknown;
+    packageJson?: PackageJsonMetadata;
     packageJsonPath?: string;
     readme?: string;
     readmePath?: string;
-    env?: Record<string, string>;
-    envExample?: Record<string, string>;
-    dockerCompose?: unknown;
+    env?: EnvKeyMap;
+    envExample?: EnvKeyMap;
+    dockerFilePath?: string;
+    dockerCompose?: DockerComposeMetadata;
     dockerComposePath?: string;
-    denoConfig?: unknown;
+    denoConfig?: DenoConfigMetadata;
     denoConfigPath?: string;
-    composerJson?: unknown;
+    composerJson?: ComposerJsonMetadata;
     composerJsonPath?: string;
+    composerLockPath?: string;
+    artisanPath?: string;
     goMod?: string;
     goModPath?: string;
+    goSumPath?: string;
+    rootEntries: Partial<Record<string, true>>;
   };
   detected: {
     stacks: StackId[];
