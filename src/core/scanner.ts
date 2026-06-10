@@ -1,6 +1,8 @@
 import path from "node:path";
 
 import { detectStacks } from "./detector.js";
+import { runDiagnosis } from "./diagnosis.js";
+import { calculateScores, calculateSummary } from "./scoring.js";
 import { parseEnvKeys } from "./utils/env.js";
 import { fileExists, safeReadText, toRelativePath } from "./utils/fs.js";
 import { safeReadJson } from "./utils/json.js";
@@ -208,13 +210,15 @@ export async function createProjectContext(root: string): Promise<ProjectContext
 
 export async function runScan(root: string): Promise<DevDoctorReport> {
   const context = await createProjectContext(root);
+  const results = await runDiagnosis(context);
   const generatedAt = new Date().toISOString();
+  const projectName = context.files.packageJson?.name ?? path.basename(context.root);
 
-  return {
+  const report: DevDoctorReport = {
     schemaVersion: "1.0",
     generatedAt,
     project: {
-      name: context.files.packageJson?.name,
+      name: projectName,
       root: context.root,
       detectedStacks: context.detected.stacks,
       runtimes: context.detected.runtimes,
@@ -229,12 +233,11 @@ export async function runScan(root: string): Promise<DevDoctorReport> {
       },
       stacks: {},
     },
-    summary: {
-      passed: 0,
-      warnings: 0,
-      failed: 0,
-      info: 0,
-    },
-    results: [],
+    summary: calculateSummary(results),
+    results,
   };
+
+  calculateScores(report);
+
+  return report;
 }
